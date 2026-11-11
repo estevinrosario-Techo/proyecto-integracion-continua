@@ -1,0 +1,12 @@
+﻿services:
+  api:
+    build: ./api
+    expose:
+      - "5000"
+
+  web:
+    build: ./web
+    ports:
+      - "8000:8000"
+    depends_on:
+      - api
