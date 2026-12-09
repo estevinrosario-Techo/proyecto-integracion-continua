@@ -1,4 +1,4 @@
-﻿from flask import Flask, jsonify
+from flask import Flask, jsonify
 
 app = Flask(__name__)
 
@@ -6,6 +6,12 @@ app = Flask(__name__)
 @app.route("/")
 def index():
     return jsonify(mensaje="Hola desde el contenedor API")
+
+
+@app.route("/salud")
+def salud():
+    # Ruta usada por el healthcheck de Docker Compose
+    return jsonify(estado="ok")
 
 
 if __name__ == "__main__":
