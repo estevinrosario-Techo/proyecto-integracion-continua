@@ -1,12 +1,29 @@
-﻿services:
+services:
   api:
-    build: ./api
+    build:
+      context: ./api
+      target: runtime
     expose:
       - "5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/salud', timeout=3)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   web:
-    build: ./web
+    build:
+      context: ./web
+      target: runtime
     ports:
       - "8000:8000"
+    environment:
+      API_URL: "http://api:5000/"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/salud', timeout=3)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10

@@ -1,0 +1,43 @@
+# Travis CI: se ejecuta en cada push y pull request hacia GitHub
+os: linux
+dist: jammy
+language: python
+python: "3.11"
+
+services:
+  - docker
+
+env:
+  global:
+    - COMPOSE_VERSION=v2.29.7
+
+before_install:
+  # Instala el plugin "docker compose" (v2) si la imagen de Travis no lo trae
+  - mkdir -p ~/.docker/cli-plugins
+  - docker compose version || (curl -fsSL "https://github.com/docker/compose/releases/download/${COMPOSE_VERSION}/docker-compose-linux-x86_64" -o ~/.docker/cli-plugins/docker-compose && chmod +x ~/.docker/cli-plugins/docker-compose)
+  - docker --version
+  - docker compose version
+
+install:
+  - pip install -r api/requirements.txt -r web/requirements.txt -r api/requirements-dev.txt
+
+script:
+  # 1. Pruebas unitarias de cada servicio
+  - (cd api && python -m pytest -q)
+  - (cd web && python -m pytest -q)
+  # 2. Construcción y despliegue de los dos contenedores
+  - docker compose build
+  - docker compose up -d --wait
+  - docker compose ps
+  # 3. Prueba de integración entre contenedores
+  - bash scripts/prueba_integracion.sh
+
+after_script:
+  - docker compose logs --no-color
+  - docker compose down --volumes --remove-orphans
+
+branches:
+  only:
+    - main
+    - develop
+    - /^feature\/.*$/
